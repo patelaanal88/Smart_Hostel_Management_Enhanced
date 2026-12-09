@@ -40,3 +40,14 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.zip
+
+# Expo local state and generated native builds
+.expo/
+.expo-shared/
+/mobile/android/
+/mobile/ios/
+*.tsbuildinfo
+expo-env.d.ts
+
+# Project-local database data and credentials
+/.local/

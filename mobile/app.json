@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Smart Hostel",
+    "slug": "smart-hostel",
+    "scheme": "smarthostel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "icon": "./assets/icon.png",
+    "plugins": ["expo-router"],
+    "ios": { "bundleIdentifier": "com.hostel.smarthostel" },
+    "android": { "package": "com.hostel.smarthostel" }
+  }
+}

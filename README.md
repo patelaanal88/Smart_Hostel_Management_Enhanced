@@ -12,7 +12,7 @@ Smart Hostel Management is a web application for student and hostel administrato
 
 ## Technology stack
 
-Java 17, Spring Boot 4.0.1, Spring MVC, Spring Data JPA, MySQL, Maven, and a browser interface written in HTML, CSS, and JavaScript. A Dockerfile is available for packaging the backend.
+Java 17, Spring Boot 4.0.1, Spring MVC, Spring Data JPA, MySQL, Maven, and a browser interface written in HTML, CSS, and JavaScript. The student app uses Expo, React Native, Expo Router, and TypeScript. A Dockerfile is available for packaging the backend.
 
 ## Local setup
 
@@ -47,9 +47,31 @@ Spring Boot reads the optional `.env` file in the working directory as a Java pr
 
 Start a local mail catcher to exercise OTP and email notifications with synthetic addresses. If you configure an authenticated SMTP provider, use fresh development credentials and enable SMTP authentication and STARTTLS as required.
 
-## Planned mobile enhancement
+## Project-local MySQL on the development Mac
 
-A cross-platform React Native application built with Expo is planned. It will use the Spring Boot REST APIs backed by MySQL. The mobile application is pending implementation.
+If `.local/mysql/data` and the private root `.env` are already provisioned, keep that environment file and start the isolated database from the repository root in a separate terminal:
+
+```sh
+mysqld --no-defaults --basedir=/opt/anaconda3 --lc-messages-dir=/opt/anaconda3/share/mysql \
+  --datadir="$PWD/.local/mysql/data" --socket=/tmp/smart-hostel-day2-mysql.sock \
+  --bind-address=127.0.0.1 --port=33316 --mysqlx=OFF \
+  --pid-file="$PWD/.local/mysql/mysql.pid" --log-error="$PWD/.local/mysql/server.log"
+```
+
+This uses the installed Anaconda MySQL binary. The private environment is configured for the `smart_hostel_dev` schema. Use the general local setup above on a machine without this directory.
+
+## Student mobile app
+
+The Day 2 native app includes welcome and student sign-in screens, protected tabs, a personalized dashboard, a read-only student profile and room assignment, and sign-out. Activity, mess, complaints, leave, fees, and events are labelled for Day 3. Backend mode uses the enhanced Spring Boot mobile endpoints. Demo mode uses synthetic data.
+
+```sh
+cd mobile
+npm ci
+test -f .env || cp .env.example .env
+npm start
+```
+
+See the [mobile setup and device configuration](mobile/README.md) and [REST API mapping](mobile/API.md).
 
 ## Original project
 
