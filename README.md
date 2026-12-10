@@ -119,6 +119,7 @@ This uses the installed Anaconda MySQL binary. The private environment is config
 ## Research and Planning
 
 - Enhancement alternatives, baseline architecture, and the selected plan. [Day 1 research and architecture analysis](research/day-1-enhancement-research.md)
+- Sanitized project setup, mobile architecture, and historical verification results. [Day 2 mobile development and verification](research/day-2-mobile-setup-and-development.md)
 - Mobile endpoint contracts and legacy API boundaries. [REST API mapping](mobile/API.md)
 - Research traceability, implementation commits, and verification evidence. [Day 3 implementation and verification](research/day-3-implementation-and-verification.md)
 
