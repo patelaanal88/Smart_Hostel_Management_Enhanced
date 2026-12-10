@@ -4,6 +4,7 @@ import com.hostel.smart_hostel.model.Student;
 import com.hostel.smart_hostel.model.User;
 import com.hostel.smart_hostel.repository.StudentRepository;
 import com.hostel.smart_hostel.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,16 +23,21 @@ import java.util.Objects;
 @RestController
 @RequestMapping("/api/mobile")
 public class MobileStudentController {
-    private static final Duration SESSION_LIFETIME = Duration.ofMinutes(30);
     private static final int MAX_SESSIONS = 2_000;
     private static final String BEARER = "Bearer ";
 
     private final UserRepository users;
     private final StudentRepository students;
+    private final Duration sessionLifetime;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, StudentSession> sessions = new HashMap<>();
 
-    public MobileStudentController(UserRepository users, StudentRepository students) {
+    public MobileStudentController(UserRepository users, StudentRepository students,
+                                   @Value("${hostel.mobile.session-seconds:1800}") int sessionSeconds) {
+        if (sessionSeconds < 1 || sessionSeconds > 1800) {
+            throw new IllegalArgumentException("Mobile session lifetime must be between 1 and 1800 seconds.");
+        }
+        this.sessionLifetime = Duration.ofSeconds(sessionSeconds);
         this.users = users;
         this.students = students;
     }
@@ -56,12 +62,7 @@ public class MobileStudentController {
     @GetMapping("/profile")
     public ResponseEntity<ProfileResponse> profile(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        String token = bearerToken(authorization);
-        StudentSession session = requireSession(token);
-        User user = users.findById(session.userId())
-                .filter(account -> "STUDENT".equals(account.getRole()) &&
-                        session.registrationNumber().equals(account.getRegistrationNumber()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        User user = authenticatedStudent(authorization);
         Student student = students.findByRegistrationNumber(user.getRegistrationNumber()).orElse(null);
         ProfileResponse profile = student == null
                 ? new ProfileResponse(user.getRegistrationNumber(), user.getUsername(), user.getEmail(),
@@ -82,6 +83,15 @@ public class MobileStudentController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
+    User authenticatedStudent(String authorization) {
+        String token = bearerToken(authorization);
+        StudentSession session = requireSession(token);
+        return users.findById(session.userId())
+                .filter(account -> "STUDENT".equals(account.getRole()) &&
+                        session.registrationNumber().equals(account.getRegistrationNumber()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
     private SessionResponse openSession(User user) {
         synchronized (sessions) {
             Instant now = Instant.now();
@@ -94,7 +104,7 @@ public class MobileStudentController {
             byte[] bytes = new byte[32];
             random.nextBytes(bytes);
             String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            Instant expiresAt = now.plus(SESSION_LIFETIME);
+            Instant expiresAt = now.plus(sessionLifetime);
             sessions.put(token, new StudentSession(user.getId(), user.getRegistrationNumber(), expiresAt));
             return new SessionResponse(token, expiresAt.toString(), user.getRegistrationNumber());
         }

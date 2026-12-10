@@ -161,6 +161,7 @@
     </div>
 </div>
 
+<script src="record-display.js"></script>
 <script>
     // Initialize application
     window.onload = () => {
@@ -239,14 +240,14 @@
 
             container.innerHTML = data.reverse().map(l => `
                 <div class="log-item">
-                    <span class="status-badge ${l.status.toLowerCase()}">${l.status}</span>
-                    <strong>📅 ${l.fromDate} to ${l.toDate}</strong>
+                    <span class="status-badge ${escapeRecordText(l.status.toLowerCase())}">${escapeRecordText(l.status)}</span>
+                    <strong>📅 ${escapeRecordText(l.fromDate)} to ${escapeRecordText(l.toDate)}</strong>
                     <div class="time-info">⏰ Departure: ${formatTime(l.departureTime)} | Arrival: ${formatTime(l.arrivalTime)}</div>
-                    <p style="margin: 10px 0 0; font-size: 13px;"><strong>Reason:</strong> ${l.reason}</p>
+                    <p style="margin: 10px 0 0; font-size: 13px;"><strong>Reason:</strong> ${escapeRecordText(l.reason)}</p>
 
                     ${l.status === 'REJECTED' ? `
                         <div class="reject-msg">
-                            <strong>Admin Note:</strong> ${l.rejectReason || 'No specific reason provided'}
+                            <strong>Admin Note:</strong> ${escapeRecordText(l.rejectReason || 'No specific reason provided')}
                         </div>
                     ` : ''}
                 </div>

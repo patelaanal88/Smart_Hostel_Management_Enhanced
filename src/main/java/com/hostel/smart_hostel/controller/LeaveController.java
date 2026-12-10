@@ -7,9 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.bind.annotation.*;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
+import com.hostel.smart_hostel.service.HostelRecords;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/leaves")
@@ -17,37 +17,17 @@ import java.util.Optional;
 public class LeaveController {
 
     @Autowired private LeaveRepository leaveRepository;
-    @Autowired private StudentRepository studentRepository;
+    @Autowired private HostelRecords hostelRecords;
     @Autowired private UserRepository userRepository;
     @Autowired private JavaMailSender mailSender;
 
     @PostMapping("/apply")
     public ResponseEntity<?> applyLeave(@RequestBody LeaveApplication leave) {
-        Optional<Student> studentOpt = studentRepository.findByRegistrationNumber(leave.getRegistrationNumber());
-
-        if (studentOpt.isPresent()) {
-            Student student = studentOpt.get();
-            String regNo = leave.getRegistrationNumber();
-            String today = LocalDate.now().toString();
-
-            List<LeaveApplication> activeLeaves = leaveRepository.findActiveApprovedLeaves(regNo, today);
-            if (!activeLeaves.isEmpty()) {
-                return ResponseEntity.badRequest().body("Blocked: Active Approved Leave exists.");
-            }
-            List<LeaveApplication> pendingLeaves = leaveRepository.findByRegistrationNumberAndStatus(regNo, "PENDING");
-            if (!pendingLeaves.isEmpty()) {
-                return ResponseEntity.badRequest().body("Blocked: Pending application already exists.");
-            }
-
-            leave.setStudentName(student.getFullName());
-            leave.setRoomNumber(student.getAssignedRoom());
-            leave.setParentNumber(student.getParentPhone());
-            leave.setFatherName(student.getFatherName());
-            leave.setStatus("PENDING");
-
-            return ResponseEntity.ok(leaveRepository.save(leave));
+        try {
+            return ResponseEntity.ok(hostelRecords.applyForLeave(leave));
+        } catch (ResponseStatusException failure) {
+            return ResponseEntity.badRequest().body(failure.getReason());
         }
-        return ResponseEntity.badRequest().body("Error: Student registration number not found.");
     }
 
     @GetMapping("/admin/all")

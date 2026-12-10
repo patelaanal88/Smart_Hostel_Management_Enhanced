@@ -41,6 +41,7 @@
     </div>
 </div>
 
+<script src="record-display.js"></script>
 <script>
     // FIX: Pulling correct fields from localStorage
     const user = JSON.parse(localStorage.getItem('currentUser'));
@@ -95,10 +96,10 @@
 
         container.innerHTML = data.reverse().map(c => `
             <div class="comp-item">
-                <span class="badge ${c.status.toLowerCase()}">${c.status}</span>
-                <strong>${c.fullName}</strong> <p style="font-size:13px; margin:5px 0; color:#475569;">${c.description}</p>
+                <span class="badge ${escapeRecordText(c.status.toLowerCase())}">${escapeRecordText(c.status)}</span>
+                <strong>${escapeRecordText(c.fullName)}</strong> <p style="font-size:13px; margin:5px 0; color:#475569;">${escapeRecordText(c.description)}</p>
                 <div style="font-size:11px; color:#6366f1">
-                    <strong>Admin Response:</strong> ${c.resolutionTime || "Awaiting Review"}
+                    <strong>Admin Response:</strong> ${escapeRecordText(c.resolutionTime || "Awaiting Review")}
                 </div>
             </div>
         `).join('');

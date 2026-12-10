@@ -3,11 +3,10 @@ package com.hostel.smart_hostel.controller;
 import com.hostel.smart_hostel.model.FeeStructure;
 import com.hostel.smart_hostel.model.PaymentRecord;
 import com.hostel.smart_hostel.model.Student;
-import com.hostel.smart_hostel.model.Room;
 import com.hostel.smart_hostel.repository.FeeRepository;
 import com.hostel.smart_hostel.repository.PaymentRepository;
 import com.hostel.smart_hostel.repository.StudentRepository;
-import com.hostel.smart_hostel.repository.RoomRepository; // ADDED THIS
+import com.hostel.smart_hostel.service.HostelRecords;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,7 +23,7 @@ public class FeeController {
     @Autowired private FeeRepository feeRepo;
     @Autowired private PaymentRepository payRepo;
     @Autowired private StudentRepository studentRepo;
-    @Autowired private RoomRepository roomRepo; // ADDED THIS TO RECOGNIZE ROOMS
+    @Autowired private HostelRecords hostelRecords;
 
     @PostMapping("/admin/update")
     public ResponseEntity<?> updateFee(@RequestBody FeeStructure fee) {
@@ -39,23 +38,8 @@ public class FeeController {
             return ResponseEntity.status(404).body("Student not found");
         }
 
-        Student student = studentOpt.get();
-        String assignedRoomNum = student.getAssignedRoom();
-
-        // 2. Default to NON-AC
-        String feeType = "NON-AC";
-
-        // 3. Find the Room Type from the Room table using roomNumber
-        if (assignedRoomNum != null && !assignedRoomNum.isEmpty()) {
-            Optional<Room> roomOpt = roomRepo.findByRoomNumber(assignedRoomNum);
-            if (roomOpt.isPresent()) {
-                // This pulls "AC" or "NON-AC" directly from your Room.java 'type' field
-                feeType = roomOpt.get().getType().toUpperCase();
-            }
-        }
-
-        // 4. Fetch the specific fee structure
-        return feeRepo.findById(feeType)
+        String feeType = hostelRecords.feeCategory(studentOpt.get());
+        return hostelRecords.feeForCategory(feeType)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.badRequest().body("Fee structure for " + feeType + " not set by Admin."));
     }

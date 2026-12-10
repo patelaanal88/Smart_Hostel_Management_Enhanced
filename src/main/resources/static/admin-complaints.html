@@ -27,6 +27,7 @@
 
 <div id="complaintList"></div>
 
+<script src="record-display.js"></script>
 <script>
     let currentView = 'active';
 
@@ -51,13 +52,13 @@
             card.className = "admin-card";
             card.innerHTML = `
                 <div class="img-area">
-                    <img src="${c.imageData || ''}" class="img-preview" onclick="viewImg('${c.imageData}')" onerror="this.src='https://via.placeholder.com/140?text=No+Image'">
+                    <img class="img-preview" alt="Complaint attachment">
                 </div>
                 <div style="flex:1">
-                    <span class="status-badge" style="background:#eee">${c.status}</span>
-                    <div class="student-info">${c.studentName}</div>
-                    <p><strong>Room:</strong> ${c.roomNumber || 'N/A'} | <strong>Type:</strong> ${c.type}</p>
-                    <p class="desc-text">${c.description}</p>
+                    <span class="status-badge" style="background:#eee">${escapeRecordText(c.status)}</span>
+                    <div class="student-info">${escapeRecordText(c.studentName)}</div>
+                    <p><strong>Room:</strong> ${escapeRecordText(c.roomNumber || 'N/A')} | <strong>Type:</strong> ${escapeRecordText(c.type)}</p>
+                    <p class="desc-text">${escapeRecordText(c.description)}</p>
                     ${currentView === 'active' ? `
                         <div class="action-btns">
                             <select id="time-${c.id}"><option>Under 2 Days</option><option>Under one week</option></select>
@@ -65,6 +66,13 @@
                         </div>
                     ` : '<p style="color:green; font-weight:bold; margin-top:10px;">✅ Status: Resolved & Logged</p>'}
                 </div>`;
+            const preview = card.querySelector('.img-preview');
+            if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(c.imageData || '')) {
+                preview.src = c.imageData;
+                preview.addEventListener('click', () => viewImg(c.imageData));
+            } else {
+                preview.alt = 'No attachment';
+            }
             container.appendChild(card);
         });
     }

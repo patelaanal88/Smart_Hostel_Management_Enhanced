@@ -2,6 +2,7 @@ package com.hostel.smart_hostel.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -9,6 +10,7 @@ public class LeaveApplication {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Instant submittedAt;
 
     private String studentName;
     private String registrationNumber;

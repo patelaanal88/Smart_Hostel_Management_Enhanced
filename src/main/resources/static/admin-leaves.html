@@ -43,6 +43,7 @@
 
 <div id="leaveList"></div>
 
+<script src="record-display.js"></script>
 <script>
     let view = 'active';
 
@@ -66,32 +67,32 @@
             card.innerHTML = `
                 <div class="student-header">
                     <div>
-                        <span class="name-tag">👤 ${l.studentName}</span>
-                        <span style="margin-left: 10px; font-size: 13px; color: #64748b;">Room: ${l.roomNumber}</span>
+                        <span class="name-tag">👤 ${escapeRecordText(l.studentName)}</span>
+                        <span style="margin-left: 10px; font-size: 13px; color: #64748b;">Room: ${escapeRecordText(l.roomNumber)}</span>
                     </div>
-                    <span class="status-pill" style="background:${l.status === 'PENDING' ? '#fef3c7' : '#dcfce7'}">${l.status}</span>
+                    <span class="status-pill" style="background:${l.status === 'PENDING' ? '#fef3c7' : '#dcfce7'}">${escapeRecordText(l.status)}</span>
                 </div>
 
                 <div class="parent-info-box">
                     <div>
                         <span class="info-label">Father's Name (from Details)</span>
-                        <span class="info-value">${l.fatherName || 'Not Provided'}</span>
+                        <span class="info-value">${escapeRecordText(l.fatherName || 'Not Provided')}</span>
                     </div>
                     <div>
                         <span class="info-label">Parent Contact</span>
-                        <a href="tel:${l.parentNumber}" class="info-value" style="color:#6366f1; text-decoration:none;">📞 ${l.parentNumber}</a>
+                        <a href="tel:${escapeRecordText(l.parentNumber)}" class="info-value" style="color:#6366f1; text-decoration:none;">📞 ${escapeRecordText(l.parentNumber)}</a>
                     </div>
                 </div>
 
                 <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
-                    <strong>Reason:</strong> ${l.reason}
+                    <strong>Reason:</strong> ${escapeRecordText(l.reason)}
                 </div>
 
                 <div class="details-grid">
-                    <div><strong>From:</strong> ${l.fromDate}</div>
-                    <div><strong>To:</strong> ${l.toDate}</div>
-                    <div><strong>Out Time:</strong> ${l.departureTime}</div>
-                    <div><strong>In Time:</strong> ${l.arrivalTime}</div>
+                    <div><strong>From:</strong> ${escapeRecordText(l.fromDate)}</div>
+                    <div><strong>To:</strong> ${escapeRecordText(l.toDate)}</div>
+                    <div><strong>Out Time:</strong> ${escapeRecordText(l.departureTime)}</div>
+                    <div><strong>In Time:</strong> ${escapeRecordText(l.arrivalTime)}</div>
                 </div>
 
                 ${view === 'active' ? `

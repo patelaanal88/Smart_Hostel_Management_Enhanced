@@ -8,7 +8,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
-import java.util.Optional;
+import com.hostel.smart_hostel.service.HostelRecords;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/complaints")
@@ -16,22 +17,17 @@ import java.util.Optional;
 public class ComplaintController {
 
     @Autowired private ComplaintRepository complaintRepository;
-    @Autowired private StudentRepository studentRepository;
+    @Autowired private HostelRecords hostelRecords;
     @Autowired private UserRepository userRepository;
     @Autowired private JavaMailSender mailSender;
 
     @PostMapping("/submit")
     public ResponseEntity<?> submitComplaint(@RequestBody Complaint complaint) {
-        Optional<Student> studentOpt = studentRepository.findByRegistrationNumber(complaint.getRegistrationNumber());
-        if (studentOpt.isPresent()) {
-            Student student = studentOpt.get();
-            complaint.setStudentName(student.getFullName());
-            complaint.setRoomNumber(student.getAssignedRoom());
-            complaint.setStatus("PENDING");
-            complaint.setResolutionTime("Awaiting Review");
-            return ResponseEntity.ok(complaintRepository.save(complaint));
+        try {
+            return ResponseEntity.ok(hostelRecords.submitComplaint(complaint));
+        } catch (ResponseStatusException failure) {
+            return ResponseEntity.badRequest().body(failure.getReason());
         }
-        return ResponseEntity.badRequest().body("Error: Student Registration Number not found.");
     }
 
     @GetMapping("/student/{regNo}")
