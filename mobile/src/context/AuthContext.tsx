@@ -14,6 +14,7 @@ interface AuthValue {
   signIn(credentials: Credentials): Promise<void>;
   signOut(): void;
   refreshProfile(): Promise<void>;
+  withSession<T>(operation: (token: string) => Promise<T>): Promise<T>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -62,6 +63,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [clearSession]);
 
+  const withSession = useCallback(async <T,>(operation: (token: string) => Promise<T>) => {
+    const current = activeSession.current;
+    if (!current) throw new ApiError(sessionExpired, 401);
+    try {
+      const result = await operation(current.token);
+      if (activeSession.current !== current) throw new ApiError(sessionExpired, 401);
+      return result;
+    } catch (error) {
+      if (activeSession.current === current && error instanceof ApiError && error.status === 401) {
+        clearSession(sessionExpired);
+      }
+      throw error;
+    }
+  }, [clearSession]);
+
   const signIn = useCallback(async (credentials: Credentials) => {
     const next = await studentApi.signIn(credentials);
     activeSession.current = next;
@@ -88,8 +104,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [session, clearSession]);
 
   const value = useMemo(() => ({
-    session, profile, profileLoading, profileError, notice, signIn, signOut, refreshProfile,
-  }), [session, profile, profileLoading, profileError, notice, signIn, signOut, refreshProfile]);
+    session, profile, profileLoading, profileError, notice, signIn, signOut, refreshProfile, withSession,
+  }), [session, profile, profileLoading, profileError, notice, signIn, signOut, refreshProfile, withSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

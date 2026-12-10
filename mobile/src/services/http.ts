@@ -43,6 +43,11 @@ export function createHttpClient(apiUrl: string | undefined, timeoutMs = 10000) 
       if (response.status === 429 || response.status === 503) {
         throw new ApiError('The backend is busy. Try again in a moment.', response.status);
       }
+      if ([400, 409, 413].includes(response.status)) {
+        const detail: { message?: unknown } | null = await response.json().catch(() => null);
+        throw new ApiError(typeof detail?.message === 'string' && detail.message.length <= 200
+          ? detail.message : 'Check the submitted details and try again.', response.status);
+      }
       if (!response.ok) {
         throw new ApiError(
           response.status === 404

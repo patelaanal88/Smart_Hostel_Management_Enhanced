@@ -1,4 +1,4 @@
-import type { Session, StudentApi, StudentProfile } from './contracts.ts';
+import type { ComplaintItem, FeeDetails, LeaveItem, Meal, Session, StudentApi, StudentProfile } from './contracts.ts';
 import { ApiError, createHttpClient } from './http.ts';
 
 export function createBackendApi(url: string | undefined): StudentApi {
@@ -26,6 +26,16 @@ export function createBackendApi(url: string | undefined): StudentApi {
       }
       return profile;
     },
+    mess: (token) => request<Meal[]>('/api/mobile/mess', {}, token),
+    complaints: (token) => request<ComplaintItem[]>('/api/mobile/complaints', {}, token),
+    submitComplaint: (token, input) => request<ComplaintItem>('/api/mobile/complaints', {
+      method: 'POST', body: JSON.stringify(input),
+    }, token),
+    leaves: (token) => request<LeaveItem[]>('/api/mobile/leaves', {}, token),
+    submitLeave: (token, input) => request<LeaveItem>('/api/mobile/leaves', {
+      method: 'POST', body: JSON.stringify(input),
+    }, token),
+    fees: (token) => request<FeeDetails>('/api/mobile/fees', {}, token),
     signOut: (token) => request<void>('/api/mobile/session', { method: 'DELETE' }, token),
   };
 }

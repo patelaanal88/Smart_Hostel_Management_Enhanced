@@ -11,7 +11,7 @@ import { normalizeStudentId, validateCredentials } from '../utils/credentials';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, notice } = useAuth();
   const passwordField = useRef<ComponentRef<typeof TextInput>>(null);
   const submitting = useRef(false);
   const [username, setUsername] = useState('');
@@ -78,7 +78,7 @@ export default function LoginScreen() {
             </Pressable>
           </View>
         </View>
-        {error ? <AlertMessage message={error} /> : null}
+        {error || notice ? <AlertMessage message={error ?? notice ?? ''} /> : null}
         <Button label="Sign in" onPress={() => void submit()} busy={loading} />
       </Card>
       {demoMode ? <Body>Demo only. Use {demoStudentId} and {demoPassphrase} to sign in with synthetic data.</Body> : null}

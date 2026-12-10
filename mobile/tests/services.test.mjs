@@ -72,3 +72,51 @@ test('timed-out requests report a timeout and abort the network request', async 
   const request = createHttpClient('http://127.0.0.1:8080', 5);
   await assert.rejects(request('/api/mobile/profile'), /too long/);
 });
+
+test('demo creates a complaint and a leave and exposes them only to a live demo session', async () => {
+  const api = createDemoApi(0);
+  const { token } = await api.signIn({ username: demoStudentId, password: demoPassphrase });
+  const complaint = await api.submitComplaint(token, { type: 'Food Related', description: 'Synthetic issue' });
+  assert.deepEqual(await api.complaints(token), [complaint]);
+  const leave = { reason: 'Synthetic leave', fromDate: '2026-12-12', toDate: '2026-12-13',
+    departureTime: '08:00', arrivalTime: '18:00' };
+  assert.equal((await api.submitLeave(token, leave)).status, 'PENDING');
+  await assert.rejects(api.submitLeave(token, leave), { status: 409 });
+  assert.equal((await api.leaves(token)).length, 1);
+  assert.ok((await api.mess(token)).length > 0);
+  assert.equal((await api.fees(token)).payments[0].status, 'PENDING');
+  await api.signOut(token);
+  await assert.rejects(api.complaints(token), { status: 401 });
+});
+
+test('hostel requests carry the session and preserve business-rule errors', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push([url, init]);
+    if (init.method === 'POST') return Response.json({ message: 'A pending leave application already exists.' }, { status: 409 });
+    return Response.json([]);
+  });
+  const api = createBackendApi('http://127.0.0.1:8080');
+  await api.mess('test-session');
+  await api.complaints('test-session');
+  await api.leaves('test-session');
+  await api.fees('test-session');
+  const input = { reason: 'Synthetic leave', fromDate: '2026-12-12', toDate: '2026-12-13',
+    departureTime: '08:00', arrivalTime: '18:00' };
+  await assert.rejects(api.submitLeave('test-session', input), /pending leave application/);
+  assert.deepEqual(calls.slice(0, 4).map(([url]) => new URL(url).pathname),
+    ['/api/mobile/mess', '/api/mobile/complaints', '/api/mobile/leaves', '/api/mobile/fees']);
+  assert.ok(calls.every(([, init]) => init.headers.get('Authorization') === 'Bearer test-session'));
+  assert.deepEqual(JSON.parse(calls[4][1].body), input);
+});
+
+test('activity uses real dates, omits undated records, and orders latest first', async () => {
+  const { activityItems } = await import('../src/utils/hostel.ts');
+  const rows = activityItems(
+    [{ id: 1, type: 'Food Related', submittedAt: null, status: 'PENDING' }],
+    [{ id: 2, submittedAt: '2026-12-10T10:30:00Z', status: 'APPROVED' }],
+    { payments: [{ id: 3, paymentDate: '2026-12-11', status: 'FAILED' }] },
+  );
+  assert.deepEqual(rows.map(({ id }) => id), [3, 2]);
+  assert.equal(rows[0].status, 'FAILED');
+});

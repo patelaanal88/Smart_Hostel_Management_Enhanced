@@ -6,10 +6,28 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "icon": "./assets/icon.png",
-    "plugins": ["expo-router"],
-    "ios": { "bundleIdentifier": "com.hostel.smarthostel" },
-    "android": { "package": "com.hostel.smarthostel" }
+    "plugins": [
+      "expo-router",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Smart Hostel to attach a photo to your complaint.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.hostel.smarthostel"
+    },
+    "android": {
+      "package": "com.hostel.smarthostel"
+    }
   }
 }

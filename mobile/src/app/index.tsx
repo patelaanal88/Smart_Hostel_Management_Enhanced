@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { AlertMessage, Body, Button, Header, ModeLabel, Page } from '../components/ui';
+import { Body, Button, Header, ModeLabel, Page } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { colors, radius, space } from '../theme';
 
@@ -10,6 +10,7 @@ export default function WelcomeScreen() {
   const { session, notice } = useAuth();
 
   if (session) return <Redirect href="/home" />;
+  if (notice) return <Redirect href="/login" />;
 
   return (
     <Page full>
@@ -19,7 +20,6 @@ export default function WelcomeScreen() {
       <ModeLabel />
       <Header title="Smart Hostel" />
       <Body>Find your room assignment, manage hostel requests, and keep track of campus life.</Body>
-      {notice ? <AlertMessage message={notice} /> : null}
       <Button label="Continue to student sign-in" onPress={() => router.push('/login')} />
     </Page>
   );
