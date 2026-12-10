@@ -73,6 +73,10 @@ npm start
 
 See the [mobile setup and device configuration](mobile/README.md) and [REST API mapping](mobile/API.md).
 
+## Research and Planning
+
+The [Day 1 enhancement research and architecture analysis](research/day-1-enhancement-research.md) covers the original system, the alternatives considered, the proposed mobile architecture, and the development status verified on 10 December 2026.
+
 ## Original project
 
 [Smart Hostel Management](https://github.com/patelaanal88/Smart_Hostel_Management)
