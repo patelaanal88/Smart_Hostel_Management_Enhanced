@@ -1,6 +1,6 @@
 # Smart Hostel mobile
 
-Smart Hostel is a native student app for Android and iOS built with Expo SDK 58, React Native 0.88, TypeScript and Expo Router. Day 2 covers the welcome screen, student sign-in, protected Home, Services, Activity and Profile tabs, room assignment, sign-out and navigation to upcoming services. The existing browser app continues to serve student and administrator workflows.
+Smart Hostel is a native student app for Android and iOS built with Expo SDK 58, React Native 0.88, TypeScript and Expo Router. The app covers student sign-in, a personalized dashboard, protected Home, Services, Activity and Profile tabs, room assignment and sign-out. The service screens cover weekly meals, complaints with optional photos, leave applications, and read-only fees and payments. The existing browser app continues to serve student and administrator workflows.
 
 ## Run with Expo Go
 
@@ -15,7 +15,7 @@ npm start
 
 Keep `EXPO_PUBLIC_API_MODE=demo` to use the synthetic data shown on the sign-in screen. Scan the QR code from Expo Go on Android or with the iPhone camera. On a running Android emulator or iOS simulator, press `a` or `i` in the Expo terminal. Use a development build if your installed Expo Go release cannot load SDK 58. [Expo Go](https://expo.dev/go) · [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
 
-The demo supports student sign-in, room assignment, profile and sign-out. Mess, complaints, leave, fees, events and activity are labelled Day 3 screens.
+Demo mode provides synthetic sign-in, profile, room, menu and fee data. It keeps complaint and leave submissions in memory for the current app process. Activity uses dated records in either mode. The events screen is marked for Day 4.
 
 ## Connect to Spring Boot
 
@@ -28,7 +28,7 @@ mvn clean verify
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1
 ```
 
-Create a synthetic student account in the existing site at `http://localhost:8080/landing.html`. The student ID format is `ST` followed by four digits. Complete the student profile in the site if you want to see course and room fields in the app. On a physical phone or when the Android emulator needs host LAN access, restart the backend with `--server.address=<computer-private-LAN-IP>` (or bind to `0.0.0.0` only on a trusted development network). MySQL should stay on loopback. Use synthetic credentials when testing over local HTTP.
+Create a synthetic student account in the existing site at `http://localhost:8080/landing.html`. The student ID format is `ST` followed by four digits. Complete the student profile in the site before submitting a complaint or leave request. Review room and fee configuration in the website to populate the mobile fee screen. On a physical phone or when the Android emulator needs host LAN access, restart the backend with `--server.address=<computer-private-LAN-IP>` (or bind to `0.0.0.0` only on a trusted development network). MySQL should stay on loopback. Use synthetic credentials when testing over local HTTP.
 
 In `mobile/.env`, set `EXPO_PUBLIC_API_MODE=backend` and choose `EXPO_PUBLIC_API_URL` from the table. Restart Expo after changing these values. Expo public variables are embedded in the bundle and should contain only public configuration.
 
@@ -47,6 +47,7 @@ Put physical devices on the same trusted network as the computer. `localhost` on
 - `src/components` contains the shared native UI.
 - `src/context` manages the session, sign-out and student profile.
 - `src/services` contains the API contracts, HTTP client, backend adapter and service catalogue.
+- `src/features` and `src/hooks` contain service screens and their shared loading and submission behavior.
 - `src/mocks` contains the synthetic demo and its separate adapter.
 - `src/theme`, `src/utils` and `assets` contain design tokens, validation and app branding.
 
@@ -59,4 +60,12 @@ npm run lint
 npx expo install --check
 ```
 
-Mobile sessions are in-memory and expire after 30 minutes. App relaunch requires sign-in again. Legacy endpoints are outside the mobile authorization boundary, and the backend is for local synthetic data until those endpoints and password storage are hardened. Student registration remains a website workflow. Full mobile service workflows are pending Day 3.
+The backend integration test starts a loopback-only application instance and mail sink. It uses the running project-local MySQL development schema and adds synthetic fixtures. Run it from the repository root after `mvn clean verify` with `JAVA_HOME` set to JDK 17 and Node.js 22.13 or later on PATH.
+
+```sh
+python3 tests/day3_mobile_integration.py
+```
+
+On a phone, check login, the weekly menu day selector, complaint photo selection and history, leave date and time pickers, fees, refresh, and sign-out. Use deliberate backend mode to verify that website administrator updates appear after refreshing the corresponding mobile screen. Use HTTPS for deployed API traffic and real credentials.
+
+Mobile sessions are in memory and expire after 30 minutes by default. App relaunch requires sign-in again. Legacy website endpoints remain outside the mobile authorization boundary. Use local synthetic data until the legacy endpoints, administrator role enrollment, and password storage are hardened. Student registration remains a website workflow. Payment records without dates remain in Fees and are omitted from Activity. Receipt viewing and events are pending.

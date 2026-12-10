@@ -62,7 +62,9 @@ This uses the installed Anaconda MySQL binary. The private environment is config
 
 ## Student mobile app
 
-The Day 2 native app includes welcome and student sign-in screens, protected tabs, a personalized dashboard, a read-only student profile and room assignment, and sign-out. Activity, mess, complaints, leave, fees, and events are labelled for Day 3. Backend mode uses the enhanced Spring Boot mobile endpoints. Demo mode uses synthetic data.
+The native app provides student sign-in, protected tabs, a personalized dashboard, profile and room assignment. Day 3 adds the weekly mess menu, complaint submission and history, leave applications and history, read-only fees and payments, and dated activity. The mobile API scopes each student's records to the authenticated server session. The browser and mobile app share the same MySQL records.
+
+Use the dedicated local database and synthetic accounts. The legacy website still needs server-side role and ownership checks and a password-storage migration before it can handle real student data.
 
 ```sh
 cd mobile
@@ -71,7 +73,7 @@ test -f .env || cp .env.example .env
 npm start
 ```
 
-See the [mobile setup and device configuration](mobile/README.md) and [REST API mapping](mobile/API.md).
+See the [mobile setup and device configuration](mobile/README.md), [REST API mapping](mobile/API.md), and [Day 3 implementation and verification](research/day-3-implementation-and-verification.md).
 
 ## Research and Planning
 

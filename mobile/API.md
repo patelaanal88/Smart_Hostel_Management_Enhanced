@@ -2,7 +2,7 @@
 
 The route contracts come from the enhanced project's Spring MVC controllers, JPA entities, repositories and browser JavaScript. Calls send JSON where a body is listed. The legacy controllers often return plain-text errors.
 
-## Day 2 mobile endpoints
+## Mobile authentication and profile
 
 | Method and path | Request | Success | Errors |
 | --- | --- | --- | --- |
@@ -10,7 +10,24 @@ The route contracts come from the enhanced project's Spring MVC controllers, JPA
 | `GET /api/mobile/profile` | `Authorization: Bearer <token>`. Student identity comes from the server session. | `200` with `registrationNumber`, `name`, `email`, `collegeName`, `branch`, `assignedRoom`, and `assignedBed`. The last five fields may be null. When a profile record is absent, the name and email come from the account. | `401` for a missing, expired or revoked session, or an account that can no longer access the student profile. |
 | `DELETE /api/mobile/session` | `Authorization: Bearer <token>`. | `204`. Revokes the presented session and is idempotent for a correctly formatted token. | `401` for a missing or malformed token. |
 
-Bearer tokens live in memory for 30 minutes on the server and in the client. A new login replaces that student's previous mobile session. The server rechecks the student role on profile access. Logout clears client state immediately and attempts server revocation. Responses containing credentials for a mobile session or student profile use `Cache-Control: no-store`.
+Bearer tokens live in memory for 30 minutes by default on the server and in the client. A new login replaces that student's previous mobile session. The server rechecks the student role on profile access. Logout clears client state immediately and attempts server revocation. Responses containing credentials for a mobile session or student profile use `Cache-Control: no-store`.
+
+## Protected hostel services
+
+Each route under `/api/mobile` below requires `Authorization: Bearer <token>`. The server resolves the student from the token and rechecks the account role. The request bodies and query strings do not grant access based on student IDs, record IDs, or statuses. Responses use `Cache-Control: no-store`.
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /api/mobile/mess` | No body | `200` with an array of `id`, `day`, `mealType`, `itemName`. |
+| `GET /api/mobile/complaints` | No body | `200` with owned complaints in descending ID order. Fields are `id`, `type`, `description`, `status`, `resolutionTime`, nullable ISO `submittedAt`, and `hasImage`. |
+| `POST /api/mobile/complaints` | `type`, `description` (up to 2,000 characters), optional `imageData` (base64 data URI containing JPEG or PNG, up to 2 MiB and 4096 px per side) | `201` with the created complaint DTO. |
+| `GET /api/mobile/leaves` | No body | `200` with owned applications in descending ID order. Includes `id`, `reason`, `fromDate`, `toDate`, `departureTime`, `arrivalTime`, `status`, `rejectReason`, and nullable ISO `submittedAt`. |
+| `POST /api/mobile/leaves` | `reason` (up to 255 characters), `fromDate` and `toDate` as `YYYY-MM-DD`, and `departureTime` and `arrivalTime` as `HH:mm`. | `201` with created leave DTO. `409` for pending or active approved leave. |
+| `GET /api/mobile/fees` | No body | `200` with nullable `roomCategory` and `breakdown` (`rent`, `mess`, `electricity`, `maintenance`, `total`), plus owned `payments` in descending ID order. Payment fields are `id`, `amount`, `status`, `transactionId`, and nullable `paymentDate`. |
+
+Service errors use `{"message":"…"}`. Missing, invalid, revoked or expired sessions return `401`. Invalid input or missing student profile on submission returns `400`. An oversized attachment returns `413`. Mobile complaint and leave updates occur through the existing administrator workflow. Fees are read-only in the app. Current fee components do not establish an outstanding balance or the period that any payment covers.
+
+Activity combines real submission timestamps and supported recorded payment dates in chronological order. Earlier records without dates remain available in their service histories. Approval and resolution timestamps are unavailable, so activity shows each record's current status without creating separate update events.
 
 ## Inherited endpoints and response shapes
 
@@ -33,4 +50,4 @@ Bearer tokens live in memory for 30 minutes on the server and in the client. A n
 | Events | `GET /api/events/active`, `GET /api/events/archived` | — | `Event[]` with `id`, `title`, `description`, ISO `eventDate`, `category`, `images`, `registrationCount`, `archived`. |
 | Event registration | `PUT /api/events/register/{id}` | — | Empty success response. The controller increments a counter if the event exists. It has no student ownership or duplicate-registration tracking. |
 
-The legacy website uses unprotected endpoints and compares stored passwords as plaintext. The mobile session protects the new profile endpoint only. Keep this build on a local network with synthetic data. Before connecting Day 3 write and history routes, add server-side ownership checks and response projections, migrate password storage, and secure the legacy website and APIs before handling real student data.
+The legacy website uses unprotected endpoints and compares stored passwords as plaintext. The mobile session protects the mobile profile and hostel services. Legacy profile, complaint, leave, fee and administrative routes still lack equivalent server-side safeguards. The web screens escape displayed complaint and leave records, and shared submissions create new rows even if a caller supplies an ID. Keep this build on a local network with synthetic data. Before handling real student data, migrate password storage and enforce authentication, role checks and record ownership across the legacy website and APIs.
