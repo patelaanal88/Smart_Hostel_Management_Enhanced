@@ -1,6 +1,14 @@
 # Smart Hostel mobile
 
-Smart Hostel is a native student app for Android and iOS built with Expo SDK 58, React Native 0.88, TypeScript and Expo Router. The app covers student sign-in, a personalized dashboard, protected Home, Services, Activity and Profile tabs, room assignment and sign-out. The service screens cover weekly meals, complaints with optional photos, leave applications, and read-only fees and payments. The existing browser app continues to serve student and administrator workflows.
+Smart Hostel is a native Android and iOS student app built with Expo SDK 58, React Native 0.88, Expo Router, and TypeScript. It shares the Spring Boot and MySQL backend with the student and administrator website. [Project overview and architecture](../README.md#current-architecture)
+
+## Completed through Day 3
+
+- Student sign-in and sign-out, protected navigation, and a dashboard with meal, request, and payment summaries.
+- Student profile, allocated room and bed details, and the weekly mess menu.
+- Complaint submission with an optional photo, complaint history, and administrator responses.
+- Leave applications with date and time pickers, history, and administrator decisions.
+- Read-only fees and payment records, plus activity linked to dated records.
 
 ## Run with Expo Go
 
@@ -15,7 +23,7 @@ npm start
 
 Keep `EXPO_PUBLIC_API_MODE=demo` to use the synthetic data shown on the sign-in screen. Scan the QR code from Expo Go on Android or with the iPhone camera. On a running Android emulator or iOS simulator, press `a` or `i` in the Expo terminal. Use a development build if your installed Expo Go release cannot load SDK 58. [Expo Go](https://expo.dev/go) · [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
 
-Demo mode provides synthetic sign-in, profile, room, menu and fee data. It keeps complaint and leave submissions in memory for the current app process. Activity uses dated records in either mode. The events screen is marked for Day 4.
+Demo mode provides synthetic sign-in, profile, room, menu and fee data. It keeps complaint and leave submissions in memory for the current app process. Activity uses dated records in either mode.
 
 ## Connect to Spring Boot
 
@@ -60,12 +68,14 @@ npm run lint
 npx expo install --check
 ```
 
+Through Day 3, TypeScript, lint, all eight Node tests, and the Expo dependency check passed. Metro exported Android and iOS bundles. The live API tests verified session expiry and revocation, ownership for two synthetic students, and administrator updates through the shared MySQL records. Physical-device and browser UI testing are pending. [Day 3 verification report](../research/day-3-implementation-and-verification.md#verification)
+
 The backend integration test starts a loopback-only application instance and mail sink. It uses the running project-local MySQL development schema and adds synthetic fixtures. Run it from the repository root after `mvn clean verify` with `JAVA_HOME` set to JDK 17 and Node.js 22.13 or later on PATH.
 
 ```sh
 python3 tests/day3_mobile_integration.py
 ```
 
-On a phone, check login, the weekly menu day selector, complaint photo selection and history, leave date and time pickers, fees, refresh, and sign-out. Use deliberate backend mode to verify that website administrator updates appear after refreshing the corresponding mobile screen. Use HTTPS for deployed API traffic and real credentials.
+On a phone, check login, the weekly menu day selector, complaint photo selection and history, leave date and time pickers, fees, refresh, and sign-out. Use backend mode to check that administrator updates appear after refreshing the corresponding mobile screen. Use HTTPS for deployed API traffic and real credentials.
 
-Mobile sessions are in memory and expire after 30 minutes by default. App relaunch requires sign-in again. Legacy website endpoints remain outside the mobile authorization boundary. Use local synthetic data until the legacy endpoints, administrator role enrollment, and password storage are hardened. Student registration remains a website workflow. Payment records without dates remain in Fees and are omitted from Activity. Receipt viewing and events are pending.
+Mobile sessions are in memory and expire after 30 minutes by default. App relaunch requires sign-in again. Legacy website endpoints remain outside the mobile authorization boundary. Use local synthetic data until the legacy endpoints, administrator role enrollment, and password storage are hardened. Student registration remains a website workflow. Payment records without dates remain in Fees and are omitted from Activity. Mobile receipt viewing and events are pending. Android APK generation and verification are planned for Day 4.

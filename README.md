@@ -1,39 +1,95 @@
 # Smart Hostel Management System Enhanced
 
-Smart Hostel Management is a web application for student and hostel administrator workflows. Spring Boot serves the existing browser interface and REST APIs, and MySQL stores application records.
+Smart Hostel Management supports student and administrator workflows for a campus hostel. This enhancement adds a native Android and iOS student app that shares the existing Spring Boot backend and MySQL records with the website. Students can check hostel information and submit requests from a phone. Administrators continue to manage hostel operations in the browser. [Original Smart Hostel Management project](https://github.com/patelaanal88/Smart_Hostel_Management)
 
-## Existing features
+## Existing web application
 
-- Student and administrator signup and login, with email OTP sign-in.
+- Student and administrator registration and sign-in, including email OTP sign-in.
 - Student profiles, room and bed assignments, and room-change requests.
-- Hostel complaints and leave applications, with administrator review and email notifications.
-- Mess menus, events and event registration, and hostel staff directory management.
-- Fee setup, UPI payment details, payment submissions, and administrator verification.
+- Complaint and leave review with email notifications.
+- Mess menus, staff directory, events, and event registration.
+- Fee configuration, UPI payment details, submissions, administrator verification, and receipt generation.
+
+## Completed mobile features
+
+- Student sign-in and sign-out, protected navigation, and a dashboard with meal, request, and payment summaries.
+- Student profile and allocated room and bed details.
+- Weekly mess menu, complaint submission with an optional photo, and complaint tracking.
+- Leave applications with date and time pickers, history, and administrator decisions.
+- Read-only hostel fees and payment records, plus an activity feed for dated records.
+- Configurable backend access and an explicitly selected synthetic demo mode.
 
 ## Technology stack
 
-Java 17, Spring Boot 4.0.1, Spring MVC, Spring Data JPA, MySQL, Maven, and a browser interface written in HTML, CSS, and JavaScript. The student app uses Expo, React Native, Expo Router, and TypeScript. A Dockerfile is available for packaging the backend.
+| Layer | Technology |
+| --- | --- |
+| Web | HTML, CSS, and JavaScript |
+| Mobile | Expo SDK 58, React Native 0.88, Expo Router, and TypeScript |
+| Backend | Java 17, Spring Boot 4.0.1, Spring MVC, and Spring Data JPA |
+| Data and tooling | MySQL, SMTP, Maven, npm, and Docker for backend packaging |
+
+## Current architecture
+
+```mermaid
+flowchart TD
+    W[Student and administrator browsers] --> L
+    M[Expo student app] -->|REST and student session token| A
+    subgraph B[Spring Boot backend]
+        L[Web pages and legacy REST endpoints] --> R[Shared workflows and Spring Data JPA]
+        A[Protected mobile endpoints] --> R
+    end
+    R --> D[(Shared MySQL database)]
+    L --> S[SMTP notifications]
+```
+
+The mobile backend resolves record ownership from the authenticated student session. Mobile complaints and leave requests appear in the existing administrator workflows, and mobile screens read the resulting status updates from the same database.
+
+## Project structure
+
+```text
+src/main/java/                 Spring Boot controllers, services, models, and repositories
+src/main/resources/static/     Existing browser application
+mobile/src/                    Expo routes, screens, API client, and demo data
+mobile/tests/                  Mobile service tests
+tests/                         Live backend and mobile API integration test
+research/                      Enhancement research and verification reports
+```
 
 ## Local setup
 
-1. Use JDK 17, Maven 3.6.3 or later, and a running local MySQL instance. The project builds with Maven directly.
-2. Create an empty development schema named `smart_hostel` and a dedicated local MySQL user. Grant that user privileges within the development schema so Hibernate can create and update the application tables.
-3. From the project root, copy the environment template and edit `.env` with the new development credentials.
+### Backend and website
+
+1. Install JDK 17, Maven 3.6.3 or later, and MySQL. Start a local MySQL instance, create a development schema named `smart_hostel`, and grant a dedicated development user schema-level privileges so Hibernate can create and update tables. If this workspace already has an isolated database, follow the [project-local MySQL instructions](#project-local-mysql-on-the-development-mac).
+2. From the repository root, create `.env` if needed and fill in the development database settings.
 
    ```sh
-   cp .env.example .env
+   test -f .env || cp .env.example .env
    ```
 
-4. Build and start Spring Boot from the project root.
+3. Run the following with JDK 17 active.
 
    ```sh
    mvn clean verify
-   mvn spring-boot:run
+   mvn spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1
    ```
 
-5. Open [the local landing page](http://localhost:8080/landing.html). Create test accounts and enter synthetic student, staff, and payment details only. Keep the backend local while reviewing the inherited authentication and authorization before any deployment with real data.
+4. Open the website and create synthetic test accounts. [Local hostel website](http://localhost:8080/landing.html)
+
+### Student mobile app
+
+Use Node.js 22.13 or later on the Node 22 release line and run the following from the repository root.
+
+```sh
+cd mobile
+npm ci
+test -f .env || cp .env.example .env
+npm start
+```
+
+The mobile template selects demo mode. Set `EXPO_PUBLIC_API_MODE=backend` and configure `EXPO_PUBLIC_API_URL` to use Spring Boot. For a physical phone, use the development computer’s private LAN address and follow the backend binding instructions. [Expo Go and device setup](mobile/README.md)
 
 ## Environment variables
+
 
 Spring Boot reads the optional `.env` file in the working directory as a Java properties file. Use plain `KEY=value` entries without shell quotes or an `export` prefix. You can also set the same names in your shell, IDE run configuration, or deployment environment. Environment variables take precedence over `.env`. The template uses placeholders and `.env` is ignored by Git.
 
@@ -49,7 +105,7 @@ Start a local mail catcher to exercise OTP and email notifications with syntheti
 
 ## Project-local MySQL on the development Mac
 
-If `.local/mysql/data` and the private root `.env` are already provisioned, keep that environment file and start the isolated database from the repository root in a separate terminal:
+If `.local/mysql/data` and the private root `.env` are already provisioned, keep that environment file and start the isolated database from the repository root in a separate terminal.
 
 ```sh
 mysqld --no-defaults --basedir=/opt/anaconda3 --lc-messages-dir=/opt/anaconda3/share/mysql \
@@ -60,25 +116,32 @@ mysqld --no-defaults --basedir=/opt/anaconda3 --lc-messages-dir=/opt/anaconda3/s
 
 This uses the installed Anaconda MySQL binary. The private environment is configured for the `smart_hostel_dev` schema. Use the general local setup above on a machine without this directory.
 
-## Student mobile app
-
-The native app provides student sign-in, protected tabs, a personalized dashboard, profile and room assignment. Day 3 adds the weekly mess menu, complaint submission and history, leave applications and history, read-only fees and payments, and dated activity. The mobile API scopes each student's records to the authenticated server session. The browser and mobile app share the same MySQL records.
-
-Use the dedicated local database and synthetic accounts. The legacy website still needs server-side role and ownership checks and a password-storage migration before it can handle real student data.
-
-```sh
-cd mobile
-npm ci
-test -f .env || cp .env.example .env
-npm start
-```
-
-See the [mobile setup and device configuration](mobile/README.md), [REST API mapping](mobile/API.md), and [Day 3 implementation and verification](research/day-3-implementation-and-verification.md).
-
 ## Research and Planning
 
-The [Day 1 enhancement research and architecture analysis](research/day-1-enhancement-research.md) covers the original system, the alternatives considered, the proposed mobile architecture, and the development status verified on 10 December 2026.
+- Enhancement alternatives, baseline architecture, and the selected plan. [Day 1 research and architecture analysis](research/day-1-enhancement-research.md)
+- Mobile endpoint contracts and legacy API boundaries. [REST API mapping](mobile/API.md)
+- Research traceability, implementation commits, and verification evidence. [Day 3 implementation and verification](research/day-3-implementation-and-verification.md)
 
-## Original project
+## Development progress
 
-[Smart Hostel Management](https://github.com/patelaanal88/Smart_Hostel_Management)
+| Day | Status and outcome |
+| --- | --- |
+| Day 1 · 8 December 2026 | Selected the mobile enhancement and planned the architecture. Supplementary source evidence was compiled on 10 December. |
+| Day 2 · 9 December 2026 | Established the sanitized baseline and built mobile sign-in, protected navigation, dashboard, and profile and room screens. |
+| Day 3 · 10 December 2026 | Implemented mess, complaints, leave, fees, and activity. Verified mobile authorization and shared website workflows at the API level. |
+| Day 4 · 11 December 2026 | Planned physical-device and browser UI testing, final fixes, and Android APK generation and verification. |
+
+## Verification through Day 3
+
+| Check | Verified result |
+| --- | --- |
+| Backend | Maven `clean verify` passed with Java 17. Spring Boot ran against project-local MySQL 8.4. |
+| Live integration | The TypeScript API adapter passed service reads and logout. The backend tests verified two-student record isolation, session expiry and revocation, submission validation, administrator updates, and notification delivery to a local mail sink. |
+| Mobile toolchain | TypeScript, lint, all eight Node tests, and the Expo dependency check passed. Metro exported Android and iOS bundles. |
+
+## Known limitations and pending work
+
+- Physical-device and browser UI verification are pending. Android APK generation and verification are planned for Day 4.
+- Use synthetic records for local testing. Legacy website endpoints still need server-side role and ownership checks, restricted administrator enrollment, and password-storage hardening.
+- Activity omits undated entries. Fee records show recorded amounts and statuses, and the available data does not establish an outstanding balance.
+- Mobile events and receipt downloads are pending. Payment submission and approval are website workflows.
