@@ -29,6 +29,21 @@ Service errors use `{"message":"…"}`. Missing, invalid, revoked or expired ses
 
 Activity combines real submission timestamps and supported recorded payment dates in chronological order. Earlier records without dates remain available in their service histories. Approval and resolution timestamps are unavailable, so activity shows each record's current status without creating separate update events.
 
+## Events and verified receipts
+
+These mobile routes require the authenticated student session and return `Cache-Control: no-store`.
+
+| Route | Result |
+| --- | --- |
+| `GET /api/mobile/events` | `200` with `upcoming` and `registered` arrays. Registered items belong to the caller. |
+| `GET /api/mobile/events/{id}` | `200` with event details and the first supported image when present. Archived and past events are visible here only to the caller who registered. |
+| `PUT /api/mobile/events/{id}/registration` | No body required. `200` with the updated event. Retrying an existing registration returns the same registration state and leaves the count intact. New registration for an archived or past event returns `409`. |
+| `GET /api/mobile/payments/{id}/receipt` | `200` with `id`, `amount`, `status`, `transactionId`, and `paymentDate` for the caller’s payment when its status is `SUCCESSFUL`. An unavailable, unverified, or foreign receipt returns `404`. |
+
+Event records contain `id`, `title`, `description`, `date`, `category`, `registrationCount`, `registered`, `registrationOpen`, `archived`, and nullable `imageData`. The lists omit image bytes. The source event model records a calendar date and has no venue, time of day, or capacity. A missing or invalid session returns `401`. The existing administrator view reads the shared aggregate count. Earlier anonymous web registrations have no student association to recover.
+
+The app renders receipt details and generates the PDF locally for the share sheet. Demo exports are visibly marked as synthetic.
+
 ## Inherited endpoints and response shapes
 
 | Area | Method and path | JSON request body | Response |
