@@ -3,6 +3,7 @@ package com.hostel.smart_hostel.controller;
 import com.hostel.smart_hostel.model.*;
 import com.hostel.smart_hostel.repository.*;
 import com.hostel.smart_hostel.service.HostelRecords;
+import com.hostel.smart_hostel.service.MobileEvents;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -39,10 +40,11 @@ public class MobileServicesController {
     private final ComplaintRepository complaints;
     private final LeaveRepository leaves;
     private final PaymentRepository payments;
+    private final MobileEvents events;
 
     public MobileServicesController(MobileStudentController sessions, HostelRecords records, StudentRepository students,
                                     MessMenuRepository menu, ComplaintRepository complaints, LeaveRepository leaves,
-                                    PaymentRepository payments) {
+                                    PaymentRepository payments, MobileEvents events) {
         this.sessions = sessions;
         this.records = records;
         this.students = students;
@@ -50,6 +52,7 @@ public class MobileServicesController {
         this.complaints = complaints;
         this.leaves = leaves;
         this.payments = payments;
+        this.events = events;
     }
 
     @GetMapping("/mess")
@@ -115,6 +118,34 @@ public class MobileServicesController {
                 .map(f -> new FeeBreakdown(f.getRent(), f.getMess(), f.getElectricity(), f.getMaintenance(), f.getTotal()))
                 .orElse(null);
         return read(new FeeDetails(roomCategory, fee, history));
+    }
+
+    @GetMapping("/events")
+    public ResponseEntity<MobileEvents.EventLists> events(
+            @ModelAttribute(name = "mobileRegistration", binding = false) String registration) {
+        return read(events.list(registration));
+    }
+
+    @GetMapping("/events/{id}")
+    public ResponseEntity<MobileEvents.EventItem> event(@PathVariable Long id,
+            @ModelAttribute(name = "mobileRegistration", binding = false) String registration) {
+        return read(events.detail(id, registration));
+    }
+
+    @PutMapping("/events/{id}/registration")
+    public ResponseEntity<MobileEvents.EventItem> register(@PathVariable Long id,
+            @ModelAttribute(name = "mobileRegistration", binding = false) String registration) {
+        return read(events.register(id, registration));
+    }
+
+    @GetMapping("/payments/{id}/receipt")
+    public ResponseEntity<PaymentItem> receipt(@PathVariable Long id,
+            @ModelAttribute(name = "mobileRegistration", binding = false) String registration) {
+        PaymentRecord payment = payments.findByIdAndRegistrationNumber(id, registration)
+                .filter(record -> "SUCCESSFUL".equals(record.getStatus()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This receipt is unavailable."));
+        return read(new PaymentItem(payment.getId(), payment.getAmount(), payment.getStatus(),
+                payment.getTransactionId(), payment.getPaymentDate()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

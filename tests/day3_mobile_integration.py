@@ -1,4 +1,5 @@
 """Run from the enhanced root with Java 17 and the project-local synthetic MySQL database."""
+from concurrent.futures import ThreadPoolExecutor
 import base64
 import json
 import os
@@ -111,10 +112,10 @@ def integration(origin, sink):
     sign_in(admin, 403)
     sign_in(owner, 401, "synthetic-incorrect")
     first, second = sign_in(owner)["token"], sign_in(other)["token"]
-    for path in ("profile", "mess", "complaints", "leaves", "fees"):
+    for path in ("profile", "mess", "complaints", "leaves", "fees", "events", "events/1", "payments/1/receipt"):
         request("GET", "/api/mobile/" + path, 401)
         request("GET", "/api/mobile/" + path, 401, token="x" * 43)
-    assert request("GET", "/api/mobile/profile", 200, token=first)["registrationNumber"] == owner
+    assert request("GET", f"/api/mobile/profile?registrationNumber={other}", 200, token=first)["registrationNumber"] == owner
 
     meal = request("POST", "/api/mess/add", 200, {"day": "Monday", "mealType": "Breakfast", "itemName": suffix})
     request("PUT", "/api/mess/update", 200, meal | {"itemName": "Synthetic meal " + suffix})
@@ -164,9 +165,11 @@ def integration(origin, sink):
     request("PUT", "/api/students/assignRoom", 200, {"registrationNumber": owner, "assignedRoom": category, "assignedBed": "A"})
     assert request("GET", "/api/mobile/profile", 200, token=first)["assignedRoom"] == category
     request("POST", "/api/fees/admin/update", 200, {"roomType": category, "rent": 100, "mess": 20})
+    payment_ids = {}
     for student in (owner, other):
         payment = request("POST", "/api/fees/submit-payment", 200, {"registrationNumber": student, "amount": 120,
                           "transactionId": "SYNTH-" + student, "paymentDate": tomorrow})
+        payment_ids[student] = payment["id"]
         if student == owner:
             query = urlencode({"status": "SUCCESSFUL"})
             request("PUT", f"/api/fees/admin/verify/{payment['id']}?{query}", 200)
@@ -176,8 +179,47 @@ def integration(origin, sink):
     assert [p["transactionId"] for p in request("GET", "/api/mobile/fees", 200, token=second)["payments"]] == ["SYNTH-" + other]
     request("POST", "/api/mobile/fees", 405, {"registrationNumber": other}, first)
 
+    own_receipt = f"/api/mobile/payments/{payment_ids[owner]}/receipt"
+    pending_receipt = f"/api/mobile/payments/{payment_ids[other]}/receipt"
+    receipt = request("GET", own_receipt, 200, token=first)
+    assert set(receipt) == {"id", "amount", "status", "transactionId", "paymentDate"}
+    assert receipt["amount"] == 120 and receipt["status"] == "SUCCESSFUL"
+    request("GET", own_receipt + f"?registrationNumber={owner}", 404, token=second)
+    request("GET", pending_receipt, 404, token=second)
+    request("PUT", f"/api/fees/admin/verify/{payment_ids[other]}?status=FAILED", 200)
+    request("GET", pending_receipt, 404, token=second)
+    request("GET", own_receipt, 401)
+
+    event = request("POST", "/api/events/admin/add", 200, {
+        "title": "Synthetic event " + suffix, "description": "Test registration",
+        "eventDate": tomorrow, "category": "Workshop", "images": [image],
+    })
+    event_id = event["id"]
+    event_path = f"/api/mobile/events/{event_id}"
+    registration_path = event_path + "/registration"
+    upcoming = request("GET", "/api/mobile/events", 200, token=first)["upcoming"]
+    assert any(item["id"] == event_id and item["imageData"] is None for item in upcoming)
+    assert request("GET", event_path, 200, token=first)["imageData"] == image
+    request("PUT", registration_path, 401, {})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: request("PUT", registration_path, 200,
+                                                 {"registrationNumber": other}, first), range(2)))
+    assert all(result["registrationCount"] == 1 and result["registered"] for result in results)
+    assert request("GET", "/api/mobile/events", 200, token=first)["registered"][0]["id"] == event_id
+    assert not request("GET", f"/api/mobile/events?registrationNumber={owner}", 200, token=second)["registered"]
+    assert not request("GET", event_path, 200, token=second)["registered"]
+    assert any(event["id"] == event_id and event["registrationCount"] == 1
+               for event in request("GET", "/api/events/active", 200))
+    request("PUT", f"/api/events/admin/archive/{event_id}", 200)
+    request("PUT", registration_path, 409, {}, second)
+    request("GET", event_path, 404, token=second)
+    assert request("GET", event_path, 200, token=first)["archived"]
+    request("GET", "/api/mobile/events/-1", 404, token=first)
+    request("PUT", "/api/mobile/events/-1/registration", 404, {}, first)
+
     request("DELETE", "/api/mobile/session", 204, token=first)
     request("GET", "/api/mobile/fees", 401, token=first)
+    request("GET", own_receipt, 401, token=first)
     adapter = """
 import assert from 'node:assert/strict';
 import { createBackendApi } from './mobile/src/services/backend.ts';
@@ -202,6 +244,7 @@ console.log('Expo API adapter passed live service reads and logout.');
     deadline = datetime.fromisoformat(expired["expiresAt"])
     time.sleep(max(0, (deadline - datetime.now(timezone.utc)).total_seconds()) + .15)
     request("GET", "/api/mobile/complaints", 401, token=expired["token"])
+    request("GET", "/api/mobile/events", 401, token=expired["token"])
     print("Passed live MySQL integration, cross-student isolation, validation, expiry, revocation and website workflow checks.")
 
 

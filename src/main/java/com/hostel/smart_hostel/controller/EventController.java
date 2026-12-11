@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -71,26 +72,29 @@ public class EventController {
         }
     }
 
+    @Transactional
     @PutMapping("/register/{id}")
     public void registerForEvent(@PathVariable Long id) {
-        eventRepo.findById(id).ifPresent(e -> {
+        eventRepo.lockById(id).ifPresent(e -> {
             e.setRegistrationCount(e.getRegistrationCount() + 1);
             eventRepo.save(e);
         });
     }
 
+    @Transactional
     @PutMapping("/admin/update-images/{id}")
     public ResponseEntity<?> updateEventImages(@PathVariable Long id, @RequestBody List<String> images) {
-        return eventRepo.findById(id).map(event -> {
+        return eventRepo.lockById(id).map(event -> {
             event.getImages().addAll(images);
             eventRepo.save(event);
             return ResponseEntity.ok("Gallery Updated");
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    @Transactional
     @PutMapping("/admin/archive/{id}")
     public void archiveEvent(@PathVariable Long id) {
-        eventRepo.findById(id).ifPresent(e -> {
+        eventRepo.lockById(id).ifPresent(e -> {
             e.setArchived(true);
             eventRepo.save(e);
         });
