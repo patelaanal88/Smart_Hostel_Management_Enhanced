@@ -66,9 +66,9 @@ Mobile registration links the authenticated student to the existing event and up
 | Device and screenshots | A mobile device, Android emulator, or iOS simulator was unavailable. Native interaction, splash appearance, and the PDF share sheet still need device verification. Genuine mobile screenshots remain pending. |
 | Android APK | Temporary Android prebuild succeeded. The local run stopped when it could not find the Android SDK or `adb`. The Expo account check showed no active login. APK generation, checksum, and installation remain pending. |
 
-## Demonstration and delivery
+## Technical delivery
 
-The [recording guide](../docs/demo-guide.md) covers a 4–6 minute demonstration using the local backend, seeded student account, and existing administrator website. Explicit demo mode supports a standalone walkthrough. Use the Android preview profile to create an APK once build access is available. [Mobile setup and APK commands](../mobile/README.md#android-preview-apk) · [Mobile API reference](../mobile/API.md)
+The local seed provides synthetic records shared by the web and mobile clients. Expo Go supports the live backend and standalone demo mode. The Android preview profile selects demo mode and requires an available Android build environment. [Local seed instructions](../README.md#synthetic-data-and-android-preview) · [Mobile setup and APK commands](../mobile/README.md#android-preview-apk) · [Mobile API reference](../mobile/API.md)
 
 The final source is ready for a local demonstration using Expo Go and synthetic data. Event dates and the administrator count come from the existing records. Event time, venue, and capacity are unavailable, and past anonymous website registrations cannot be assigned to individual students. Receipt eligibility uses the current verification status, and payment dates and references can be absent. Legacy website authorization and password storage require further work before real-data deployment. Payment gateways and QR-based gate passes remain future enhancements.
 

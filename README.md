@@ -56,7 +56,6 @@ mobile/tests/                  Mobile service tests
 tests/                         Live backend and mobile API integration test
 research/                      Enhancement research and verification reports
 scripts/                       Local synthetic demonstration seed
-docs/                          Video demonstration guide
 ```
 
 ## Local setup
@@ -94,7 +93,6 @@ The mobile template selects demo mode. Set `EXPO_PUBLIC_API_MODE=backend` and co
 
 ## Environment variables
 
-
 Spring Boot reads the optional `.env` file in the working directory as a Java properties file. Use plain `KEY=value` entries without shell quotes or an `export` prefix. You can also set the same names in your shell, IDE run configuration, or deployment environment. Environment variables take precedence over `.env`. The template uses placeholders and `.env` is ignored by Git.
 
 | Variable | Purpose |
@@ -120,26 +118,23 @@ mysqld --no-defaults --basedir=/opt/anaconda3 --lc-messages-dir=/opt/anaconda3/s
 
 This uses the installed Anaconda MySQL binary. The private environment is configured for the `smart_hostel_dev` schema. Use the general local setup above on a machine without this directory.
 
-## Demonstration and Android preview
+## Synthetic data and Android preview
 
-Run the Expo app in demo mode for standalone synthetic data. Use the seeded local backend when demonstrating updates between the administrator website and the mobile app. The Android preview build profile selects demo mode. [Video demonstration guide](docs/demo-guide.md) · [Android APK build instructions](mobile/README.md#android-preview-apk)
+Demo mode runs with in-app synthetic data. To populate a dedicated local development database instead, start the backend on localhost with SMTP pointed at a local mail catcher. Run the seed from the repository root and enter a passphrase for the synthetic student account when prompted. Reuse that passphrase on later runs.
 
-## Research and Planning
+```sh
+python3 scripts/seed_day4_demo.py
+```
 
-- Enhancement alternatives, baseline architecture, and the selected plan. [Day 1 research and architecture analysis](research/day-1-enhancement-research.md)
-- Sanitized project setup, mobile architecture, and historical verification results. [Day 2 mobile development and verification](research/day-2-mobile-setup-and-development.md)
-- Mobile endpoint contracts and legacy API boundaries. [REST API mapping](mobile/API.md)
-- Research traceability, implementation commits, and verification evidence. [Day 3 implementation and verification](research/day-3-implementation-and-verification.md)
-- Final scope, security results, and delivery evidence. [Day 4 final testing and delivery](research/day-4-final-testing-and-delivery.md)
+The Android preview profile selects demo mode. [Android APK build instructions](mobile/README.md#android-preview-apk)
 
-## Development progress
+## API documentation and development reports
 
-| Day | Status and outcome |
-| --- | --- |
-| Day 1 · 8 December 2026 | Selected the mobile enhancement and planned the architecture. Supplementary source evidence was compiled on 10 December. |
-| Day 2 · 9 December 2026 | Established the sanitized baseline and built mobile sign-in, protected navigation, dashboard, and profile and room screens. |
-| Day 3 · 10 December 2026 | Implemented mess, complaints, leave, fees, and activity. Verified mobile authorization and shared website workflows at the API level. |
-| Day 4 · 11 December 2026 | Completed events, verified receipts, synthetic demonstration data, final regression checks, and the Android preview profile. Device and APK verification remain pending. |
+- Request and response contracts, mobile authorization, and legacy API limitations. [REST API mapping](mobile/API.md)
+- **Day 1.** Baseline research, alternatives, and architecture planning. [Enhancement research](research/day-1-enhancement-research.md)
+- **Day 2.** Sanitized baseline, mobile setup, authentication, and initial verification. [Mobile setup and development](research/day-2-mobile-setup-and-development.md)
+- **Day 3.** Student services, record ownership, and integration tests. [Implementation and verification](research/day-3-implementation-and-verification.md)
+- **Day 4.** Events, verified receipts, final tests, and delivery status. [Final testing and delivery](research/day-4-final-testing-and-delivery.md)
 
 ## Final verification
 
@@ -150,10 +145,12 @@ Run the Expo app in demo mode for standalone synthetic data. Use the seeded loca
 | Website and demo | Headless Chrome rendered seeded administrator complaint and event records. The live seed ran twice with identical record IDs. |
 | Mobile toolchain | TypeScript, lint, all ten Node tests, and the Expo dependency check passed. Metro exported Android and iOS bundles. |
 
-## Known limitations and pending work
+## Known limitations
 
 - Mobile device interaction, native PDF sharing, and APK installation remain unverified. A local Android SDK or an authorized EAS account is required to build the APK.
 - Use synthetic records for local testing. Legacy website endpoints still need server-side role and ownership checks, restricted administrator enrollment, and password-storage hardening.
 - Activity omits undated entries. Fee records show recorded amounts and statuses, and the available data does not establish an outstanding balance.
 - The event model has no time, venue, or capacity. Existing anonymous website registrations are represented by their aggregate count. Payment submission and approval are website workflows.
-- Payment gateways and QR-based gate passes are future enhancement options.
+## Future enhancements
+
+- Payment gateway integration and QR-based gate passes.

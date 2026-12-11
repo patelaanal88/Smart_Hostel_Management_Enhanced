@@ -2,15 +2,6 @@
 
 Smart Hostel is a native Android and iOS student app built with Expo SDK 58, React Native 0.88, Expo Router, and TypeScript. It shares the Spring Boot and MySQL backend with the student and administrator website. [Project overview and architecture](../README.md#current-architecture)
 
-## Completed student features
-
-- Student sign-in and sign-out, protected navigation, and a dashboard with meal, request, and payment summaries.
-- Student profile, allocated room and bed details, and the weekly mess menu.
-- Complaint submission with an optional photo, complaint history, and administrator responses.
-- Leave applications with date and time pickers, history, and administrator decisions.
-- Read-only fees and payment records, verified receipt viewing and PDF sharing, and activity linked to dated records.
-- Upcoming events, event details, registration, and My registrations.
-
 ## Run with Expo Go
 
 Use Node 22.13 or newer on the Node 22 release line and npm. Install Expo Go supporting SDK 58, and run these commands from the enhanced project root.
@@ -37,7 +28,7 @@ mvn clean verify
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1
 ```
 
-Create a synthetic student account in the existing site at `http://localhost:8080/landing.html`. The student ID format is `ST` followed by four digits. Complete the student profile in the site before submitting a complaint or leave request. Review room and fee configuration in the website to populate the mobile fee screen. On a physical phone or when the Android emulator needs host LAN access, restart the backend with `--server.address=<computer-private-LAN-IP>` (or bind to `0.0.0.0` only on a trusted development network). MySQL should stay on loopback. Use synthetic credentials when testing over local HTTP.
+Create a synthetic student account in the existing site at `http://localhost:8080/landing.html`. The student ID format is `ST` followed by four digits. Complete the student profile in the site before submitting a complaint or leave request. Review room and fee configuration in the website to populate the mobile fee screen. You can also populate the development database with synthetic fixtures. [Local seed instructions](../README.md#synthetic-data-and-android-preview) On a physical phone or when the Android emulator needs host LAN access, restart the backend with `--server.address=<computer-private-LAN-IP>` (or bind to `0.0.0.0` only on a trusted development network). MySQL should stay on loopback. Use synthetic credentials when testing over local HTTP.
 
 In `mobile/.env`, set `EXPO_PUBLIC_API_MODE=backend` and choose `EXPO_PUBLIC_API_URL` from the table. Restart Expo after changing these values. Expo public variables are embedded in the bundle and should contain only public configuration.
 
@@ -91,4 +82,4 @@ npx eas-cli@latest build:configure --platform android
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-The preview profile builds an installable APK in demo mode. Expo Go supports both demo and local backend demonstrations. See the final report for build and device verification status. [Day 4 report](../research/day-4-final-testing-and-delivery.md) · [Video demonstration guide](../docs/demo-guide.md)
+The preview profile requests an installable APK in demo mode. The final report records the local build attempt and device verification status. [Day 4 report](../research/day-4-final-testing-and-delivery.md)
