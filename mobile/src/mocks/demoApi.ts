@@ -1,16 +1,20 @@
-import type { ComplaintItem, LeaveItem, Session, StudentApi } from '../services/contracts.ts';
+import type { Session, StudentApi } from '../services/contracts.ts';
 import { ApiError, sessionExpired } from '../services/http.ts';
 import { demoPassphrase, demoStudent, demoStudentId } from './student.ts';
 
-import { demoFees, demoMeals } from './hostel.ts';
+import { createDemoHostel, demoMeals } from './hostel.ts';
 
 export function createDemoApi(delayMs = 300): StudentApi {
   const delay = () => new Promise<void>((resolve) => setTimeout(resolve, delayMs));
   let session: Session | null = null;
   let sequence = 0;
 
-  const complaints: ComplaintItem[] = [];
-  const leaves: LeaveItem[] = [];
+  const { complaints, leaves, fees, events } = createDemoHostel();
+  const findEvent = (id: number) => {
+    const event = events.find((item) => item.id === id);
+    if (!event) throw new ApiError('This event is unavailable.', 404);
+    return event;
+  };
   const requireSession = async (token: string) => {
     await delay();
     if (!session || token !== session.token || Date.parse(session.expiresAt) <= Date.now()) {
@@ -67,7 +71,33 @@ export function createDemoApi(delayMs = 300): StudentApi {
     },
     async fees(token) {
       await requireSession(token);
-      return demoFees;
+      return fees;
+    },
+    async events(token) {
+      await requireSession(token);
+      return {
+        upcoming: events.filter((event) => event.registrationOpen).map((event) => ({ ...event })),
+        registered: events.filter((event) => event.registered).map((event) => ({ ...event })),
+      };
+    },
+    async event(token, id) {
+      await requireSession(token);
+      return { ...findEvent(id) };
+    },
+    async registerEvent(token, id) {
+      await requireSession(token);
+      const event = findEvent(id);
+      if (!event.registered) {
+        event.registered = true;
+        event.registrationCount++;
+      }
+      return { ...event };
+    },
+    async receipt(token, id) {
+      await requireSession(token);
+      const payment = fees.payments.find((item) => item.id === id && item.status === 'SUCCESSFUL');
+      if (!payment) throw new ApiError('This receipt is unavailable.', 404);
+      return { ...payment };
     },
     async signOut(token) {
       if (session?.token === token) session = null;

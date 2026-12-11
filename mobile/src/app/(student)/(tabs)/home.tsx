@@ -7,6 +7,7 @@ import { Body, Button, Card, Header, Heading, ModeLabel, Page } from '../../../c
 import { useAuth } from '../../../context/AuthContext';
 import { hostelServices } from '../../../services/catalog';
 import { useService } from '../../../hooks/useService';
+import { studentApi } from '../../../services';
 import { loadDashboard } from '../../../services/overview';
 import { mealsFor, todayName } from '../../../utils/hostel';
 import { ServiceFeedback } from '../../../components/serviceUi';
@@ -17,11 +18,13 @@ export default function HomeScreen() {
   const { profile, profileLoading, refreshProfile } = useAuth();
   const dashboard = useService(loadDashboard);
   const summary = dashboard.data;
+  const events = useService(studentApi.events);
+  const nextEvent = events.data?.upcoming[0];
   const firstName = profile?.name.trim().split(/\s+/)[0];
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={(profileLoading && Boolean(profile)) || (dashboard.busy && Boolean(summary))}
-      onRefresh={() => { void refreshProfile(); void dashboard.refresh(); }} tintColor={colors.primary} />}>
+    <Page refreshControl={<RefreshControl refreshing={(profileLoading && Boolean(profile)) || (dashboard.busy && Boolean(summary)) || (events.busy && Boolean(events.data))}
+      onRefresh={() => { void refreshProfile(); void dashboard.refresh(); void events.refresh(); }} tintColor={colors.primary} />}>
       <ModeLabel />
       <Header title={firstName ? `Welcome, ${firstName}` : 'Welcome'} subtitle="Your hostel at a glance" />
       <RoomCard profile={profile} loading={profileLoading} />
@@ -33,6 +36,11 @@ export default function HomeScreen() {
         <Body>Pending complaints · {summary.complaints.filter(({ status }) => status === 'PENDING').length}</Body>
         <Body>Pending leave requests · {summary.leaves.filter(({ status }) => status === 'PENDING').length}</Body>
         <Body>Latest recorded payment · {summary.fees.payments[0]?.status || 'No record'}</Body>
+      </Card>}
+      {nextEvent && <Card>
+        <Heading>Next hostel event</Heading>
+        <Body>{nextEvent.title} · {nextEvent.date}</Body>
+        <Button label="View event" secondary onPress={() => router.push({ pathname: '/event/[id]', params: { id: nextEvent.id } })} />
       </Card>}
       <Heading>Quick access</Heading>
       <View style={styles.grid}>

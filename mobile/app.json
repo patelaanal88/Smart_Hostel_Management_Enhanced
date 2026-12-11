@@ -21,13 +21,25 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F3F5FC"
+        }
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.hostel.smarthostel"
+      "bundleIdentifier": "com.hostel.smarthostel",
+      "buildNumber": "1"
     },
     "android": {
-      "package": "com.hostel.smarthostel"
+      "package": "com.hostel.smarthostel",
+      "versionCode": 1
     }
   }
 }

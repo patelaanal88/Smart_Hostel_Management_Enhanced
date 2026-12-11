@@ -77,12 +77,12 @@ test('demo creates a complaint and a leave and exposes them only to a live demo 
   const api = createDemoApi(0);
   const { token } = await api.signIn({ username: demoStudentId, password: demoPassphrase });
   const complaint = await api.submitComplaint(token, { type: 'Food Related', description: 'Synthetic issue' });
-  assert.deepEqual(await api.complaints(token), [complaint]);
+  assert.deepEqual((await api.complaints(token))[0], complaint);
   const leave = { reason: 'Synthetic leave', fromDate: '2026-12-12', toDate: '2026-12-13',
     departureTime: '08:00', arrivalTime: '18:00' };
   assert.equal((await api.submitLeave(token, leave)).status, 'PENDING');
   await assert.rejects(api.submitLeave(token, leave), { status: 409 });
-  assert.equal((await api.leaves(token)).length, 1);
+  assert.equal((await api.leaves(token)).filter(({ status }) => status === 'PENDING').length, 1);
   assert.ok((await api.mess(token)).length > 0);
   assert.equal((await api.fees(token)).payments[0].status, 'PENDING');
   await api.signOut(token);
@@ -119,4 +119,29 @@ test('activity uses real dates, omits undated records, and orders latest first',
   );
   assert.deepEqual(rows.map(({ id }) => id), [3, 2]);
   assert.equal(rows[0].status, 'FAILED');
+});
+
+test('synthetic registration is idempotent and verified demo receipts are gated', async () => {
+  const api = createDemoApi(0);
+  const { token } = await api.signIn({ username: demoStudentId, password: demoPassphrase });
+  const { upcoming } = await api.events(token);
+  const event = upcoming.find((item) => !item.registered);
+  const registration = await api.registerEvent(token, event.id);
+  assert.equal(registration.registrationCount, event.registrationCount + 1);
+  assert.deepEqual(await api.registerEvent(token, event.id), registration);
+  assert.ok((await api.events(token)).registered.some((item) => item.id === event.id));
+  assert.equal((await api.receipt(token, 1)).status, 'SUCCESSFUL');
+  await assert.rejects(api.receipt(token, 2), { status: 404 });
+  await api.signOut(token);
+  await assert.rejects(api.events(token), { status: 401 });
+});
+
+test('receipt HTML escapes recorded text and labels the synthetic export', async () => {
+  const { receiptHtml } = await import('../src/utils/receipt.ts');
+  const payment = { id: 1, amount: 120, status: 'SUCCESSFUL', transactionId: 'Example <tag>', paymentDate: null };
+  const html = receiptHtml(payment, true);
+  assert.match(html, /DEMONSTRATION/);
+  assert.match(html, /Example &lt;tag&gt;/);
+  assert.match(html, /Unavailable/);
+  assert.throws(() => receiptHtml({ ...payment, status: 'FAILED' }, false), /verified payment/);
 });

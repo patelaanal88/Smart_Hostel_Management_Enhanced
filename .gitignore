@@ -27,6 +27,8 @@
 
 # Build outputs, dependencies and tooling
 target/
+*.apk
+*.aab
 build/
 dist/
 node_modules/

@@ -29,6 +29,10 @@ export interface StudentApi {
   leaves(token: string): Promise<LeaveItem[]>;
   submitLeave(token: string, input: LeaveInput): Promise<LeaveItem>;
   fees(token: string): Promise<FeeDetails>;
+  events(token: string): Promise<EventLists>;
+  event(token: string, id: number): Promise<HostelEvent>;
+  registerEvent(token: string, id: number): Promise<HostelEvent>;
+  receipt(token: string, id: number): Promise<PaymentItem>;
 }
 
 export interface Meal {
@@ -81,4 +85,22 @@ export interface FeeDetails {
   roomCategory: string | null;
   breakdown: { rent: number; mess: number; electricity: number; maintenance: number; total: number } | null;
   payments: PaymentItem[];
+}
+
+export interface HostelEvent {
+  id: number;
+  title: string;
+  description: string | null;
+  date: string | null;
+  category: string | null;
+  registrationCount: number;
+  registered: boolean;
+  registrationOpen: boolean;
+  archived: boolean;
+  imageData: string | null;
+}
+
+export interface EventLists {
+  upcoming: HostelEvent[];
+  registered: HostelEvent[];
 }

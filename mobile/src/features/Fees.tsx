@@ -1,10 +1,12 @@
+import { useRouter } from 'expo-router';
 import { ServiceFeedback, Status, useRefreshControl } from '../components/serviceUi';
-import { Body, Card, Header, Heading, ModeLabel, Page, StatusCard } from '../components/ui';
+import { Body, Button, Card, Header, Heading, ModeLabel, Page, StatusCard } from '../components/ui';
 import { useService } from '../hooks/useService';
 import { studentApi } from '../services';
 import { money } from '../utils/hostel';
 
 export function FeesScreen() {
+  const router = useRouter();
   const fees = useService(studentApi.fees);
   const details = fees.data;
   const fee = details?.breakdown;
@@ -28,6 +30,8 @@ export function FeesScreen() {
         <Heading>{money(payment.amount)}</Heading><Status value={payment.status} />
         {payment.transactionId && <Body>Reference · {payment.transactionId}</Body>}
         <Body>{payment.paymentDate || 'Payment date unavailable'}</Body>
+        {payment.status === 'SUCCESSFUL' && <Button secondary label="View receipt"
+          onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: payment.id } })} />}
       </Card>)}
       {details?.payments.length === 0 && <StatusCard icon="wallet-outline" title="No payments recorded"
         detail="Submitted payment records will appear here." />}
